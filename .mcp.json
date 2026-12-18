@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "maestro": {
+      "command": "cmd",
+      "args": ["/c", "maestro", "mcp"],
+      "env": {
+        "MAESTRO_DISABLE_UPDATE_CHECK": "true"
+      }
+    }
+  }
+}
