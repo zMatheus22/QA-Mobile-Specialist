@@ -7,10 +7,10 @@ Se o projeto tem um script de execução (npm, make, PowerShell, pipeline), use-
 mkdir -p mobile-tests/reports/<ts>          # o Maestro NÃO cria a pasta do --output: sem ela, o relatório não é gerado (e não há aviso)
 maestro test mobile-tests/ \
   --format junit --output mobile-tests/reports/<ts>/report.xml \
-  --test-output-dir mobile-tests/reports/<ts>/artifacts \
+  --debug-output mobile-tests/reports/<ts>/artifacts --flatten-debug-output \
   -e TEST_USER_EMAIL="$TEST_USER_EMAIL" -e TEST_USER_PASSWORD="$TEST_USER_PASSWORD"
 ```
-(`<ts>` = data-hora, por exemplo `2026-12-18_1530`.)
+(`<ts>` = data-hora, por exemplo `2026-12-18_1530`.) O exemplo usa `--debug-output` em vez de `--test-output-dir` porque só ele mantém todos os artefatos, inclusive o `maestro.log` com os valores de `-e`, dentro da pasta escolhida (veja a tabela abaixo).
 
 - **Individual:** passe o arquivo no lugar da pasta (`maestro test tests/login/login-002-credenciais-invalidas.yaml`). **Vários arquivos:** liste-os. **Por tag:** `--include-tags=smoke` / `--exclude-tags=wip`.
 - **Formatos:** `--format junit` (XML para CI), `html` (resumo com screenshots das falhas) ou `html-detailed` (com os passos e os `label`). O relatório vai para `--output`, fora da pasta de artefatos.
@@ -20,12 +20,13 @@ maestro test mobile-tests/ \
 - O `run` do MCP (com `files`/`dir`) serve para iterar rápido na depuração. A execução que vale para o relatório é a do terminal com artefatos. Pelo MCP não há pasta de artefatos: um `takeScreenshot` grava o PNG no diretório de trabalho do servidor (apague-o depois).
 
 ### Onde ficam os artefatos (verificado no Maestro 2.13)
-| Opção | Local |
-|---|---|
-| nenhuma | `~/.maestro/tests/<data-hora>/` (Windows: `%USERPROFILE%\.maestro\tests\`) |
-| `--test-output-dir X` (ou `testOutputDir` no `config.yaml`) | `X/<data-hora>/<nome do flow>/` |
-| `--debug-output Y` | `Y/.maestro/tests/<data-hora>/` (inclui o `maestro.log` da sessão e as pastas dos flows) |
-| `--debug-output Z --flatten-debug-output` | `Z/<nome do flow>/`, sem data-hora: caminho fixo, bom para CI |
+| Opção | Local | Grava também em `~/.maestro/tests/`? |
+|---|---|---|
+| nenhuma | `~/.maestro/tests/<data-hora>/` (Windows: `%USERPROFILE%\.maestro\tests\`) | é o próprio local |
+| `--test-output-dir X` (ou `testOutputDir` no `config.yaml`) | `X/<data-hora>/<nome do flow>/` | **sim**: o `maestro.log` da sessão, com os valores de `-e` |
+| `--debug-output Y` | `Y/.maestro/tests/<data-hora>/` (inclui o `maestro.log` da sessão e as pastas dos flows) | não |
+| `--debug-output Z --flatten-debug-output` | `Z/<nome do flow>/` e `Z/maestro.log`, sem data-hora: caminho fixo, bom para CI | não |
+| `run` do MCP | sem pasta de artefatos | não (mas a resposta devolve os valores de `env`) |
 
 Dentro da pasta de cada flow (o nome da pasta é o `name:` do flow):
 ```text
@@ -56,12 +57,13 @@ A versão instalada pode mudar esse layout: confira na primeira execução antes
 | **Configuração** | Variável `-e` ausente, `appId` errado, `config.yaml` filtrando o teste, `name:` com caractere proibido (`InvalidPathException` no Windows) | Corrija a configuração e documente |
 
 6. Depois de corrigir o script, reexecute o teste **e** os vizinhos que compartilham o subflow alterado.
+7. **Teste novo ou corrigido** só conta como estável depois de **2 execuções aprovadas seguidas**, cada uma partindo do estado inicial do próprio teste. Uma aprovação isolada pode ser sorte de timing.
 
 Nunca: afrouxar, remover ou trocar uma asserção para passar; adicionar `optional: true` ou `retry` para silenciar falha; marcar como aprovado algo que só passou na repetição sem explicar.
 
 ## Evidências são sensíveis
-- `commands.json`, `maestro.log`, `screen-hierarchy/*.json` e o logcat podem conter credenciais e dados pessoais exibidos na tela. Todo valor passado com `-e` aparece em texto puro no `maestro.log` e no `commands.json`, mesmo que o flow não o use. **Screenshots** não podem ser mascarados por substituição de texto.
-- Sem opção de saída, os artefatos se acumulam em `~/.maestro/tests/`. Em exploração manual, aponte `--test-output-dir` para uma pasta temporária e apague-a depois.
+- `commands.json`, `maestro.log`, `screen-hierarchy/*.json` e o logcat podem conter credenciais e dados pessoais exibidos na tela. Todo valor passado com `-e` ou por variável de shell `MAESTRO_*` aparece em texto puro no `maestro.log` e no `commands.json`, mesmo que o flow não o use (o prefixo `MAESTRO_` não protege nada). **Screenshots** não podem ser mascarados por substituição de texto.
+- Sem opção de saída, ou com `--test-output-dir`, os logs se acumulam em `~/.maestro/tests/`. Em exploração manual, aponte `--debug-output` para uma pasta temporária e apague-a depois. Se já houve execuções com credenciais reais sem `--debug-output`, avise o usuário que `~/.maestro/tests/` pode conter esses valores.
 - Mascarar só o valor exato das variáveis não basta: o app pode exibir o valor formatado (documento com máscara `000.000.000-00`, telefone `(00) 00000-0000`). Mascare também as variantes formatadas.
 - Não versione evidências (`.gitignore`), restrinja o acesso aos artefatos da pipeline e não cole valores sensíveis no relatório.
 

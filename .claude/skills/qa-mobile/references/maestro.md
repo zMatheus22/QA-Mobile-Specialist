@@ -42,7 +42,7 @@ flows:
 includeTags: []       # opcional
 excludeTags:
   - wip
-testOutputDir: reports/artifacts   # opcional; --test-output-dir na CLI tem precedência
+testOutputDir: reports/artifacts   # opcional; --test-output-dir na CLI tem precedência. Ainda grava o maestro.log da sessão (com os valores de -e) em ~/.maestro/tests/: com credenciais, prefira --debug-output na CLI
 ```
 
 - **Descoberta:** sem `flows:`, o Maestro só executa os arquivos do **primeiro nível** da pasta passada e ignora subpastas. Com `maestro test mobile-tests/tests/` (subpasta), o `config.yaml` da raiz não é lido e flows em subpastas não são encontrados ("Top-level directories do not contain any Flows"). Execute passando a raiz da suíte, ou liste os arquivos.
@@ -134,12 +134,14 @@ Para o relatório dizer **em qual etapa documentada** o teste parou:
 
 Cuidados:
 - Textos que mudam com o idioma, com o horário ("Bom dia"/"Boa tarde") ou com a cópia de marketing são frágeis: prefira `id`. Se só existir texto, centralize-o em variável (`env` ou `data/test-data.js`).
+- **Teclado e rolagem:** o teclado aberto pode cobrir o botão seguinte. Use `hideKeyboard` depois de cada `inputText` quando o próximo alvo estiver na metade de baixo da tela. Se o alvo pode estar fora da tela (telas pequenas, formulários longos), use `scrollUntilVisible` antes do `tapOn`.
 - **Texto ambíguo:** o mesmo rótulo pode existir em dois lugares (item do menu lateral e aba inferior, por exemplo). Use `id` ou um relativo.
 - **Formatação de locale:** moeda e números formatados costumam usar espaço não separável (U+00A0) entre o símbolo e o valor (`R$ 0,00`, `1 234,00 €`). Na regex do Maestro (Java), `\s` não casa com U+00A0: use `"R\\$[ \\u00A0][0-9.]+,[0-9]{2}"`. Em caso de dúvida, veja o texto exato no `screen-hierarchy/` dos artefatos.
 
 ## Esperas
 - O Maestro já espera o elemento aparecer nos comandos com seletor. **Não** existe "sleep" e você não deve simulá-lo.
 - Use `extendedWaitUntil` (`visible`/`notVisible` + `timeout`) para operações lentas e conhecidas (login, rede, logout sem indicador de progresso).
+- **Timeout:** o `extendedWaitUntil` termina assim que a condição é atendida, então um timeout folgado não custa tempo quando o teste passa. Dimensione pelo pior caso do ambiente (por exemplo 60 s para uma tela que depende do backend de homologação), não pela execução rápida que você viu. Timeout justo é uma causa comum de teste instável.
 - **Mensagens passageiras** (toast, snackbar, banner): verifique com `extendedWaitUntil` logo após a ação que as dispara; uma asserção alguns comandos depois pode chegar tarde.
 - `waitForAnimationToEnd` após transições animadas que atrapalhem a leitura da tela.
 
@@ -160,7 +162,7 @@ Cuidados:
   Uso: `- runScript: ../../data/test-data.js` e depois `- inputText: ${output.login.senhaInvalida}`.
 - Cenários negativos de autenticação usam **credenciais fictícias**, nunca a conta real de teste (bloqueio).
 - Dados únicos por execução: `inputRandomEmail`, `inputRandomText`, `evalScript: ${output.ts = Date.now()}`.
-- O console mostra a expressão (`${SENHA}`), não o valor, mas **todos** os valores passados com `-e` ficam em texto puro no `maestro.log` e no `commands.json` dos artefatos, inclusive os que o flow não usa. Trate as evidências como sensíveis (veja `execution-reporting.md`).
+- O console mostra a expressão (`${SENHA}`), não o valor, mas **todos** os valores passados com `-e` ou por variável `MAESTRO_*` ficam em texto puro no `maestro.log` e no `commands.json` dos artefatos, inclusive os que o flow não usa. Trate as evidências como sensíveis (veja `execution-reporting.md`).
 
 ## Independência e estado
 - Cada teste começa de um estado conhecido (`launchApp` com `clearState: true` via subflow), salvo quando o objetivo do teste for justamente a persistência.
@@ -175,6 +177,7 @@ Cuidados:
   - setAirplaneMode: enabled
   # ...
   ```
+- **Permissões do Android:** prefira definir o estado com `launchApp` + `permissions:` (ou `setPermissions`) a tocar no diálogo do sistema. O texto e o layout desse diálogo mudam com a versão do Android e com o idioma do dispositivo. Toque no diálogo só quando o próprio diálogo for o objeto do teste.
 - `runFlow` com `when` serve para lidar com estados legítimos e variáveis do app (onboarding na primeira execução, popup de permissão). **Não** use para pular um passo que deveria acontecer.
 
 ## Antipadrões (não faça)

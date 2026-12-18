@@ -31,6 +31,8 @@ Regras:
 - Pré-condição: <ex.: login é o passo 01 próprio, via subflow, e depois espera-se o elemento X>
 - Tags: <tags de módulo, smoke, prioridade, wip; tags da skill que o projeto NÃO usa>
 - Documentação: <campos obrigatórios, ciclo de status e critério de cada mudança, validação automática>
+- Campos do cenário: <como os campos da skill (ID/nome, objetivo, pré-condições, dados, passos, resultado esperado, critério de aprovação, itens a confirmar) viram campos do formato do projeto>
+- Estabilidade: <quantas execuções aprovadas seguidas antes de considerar o teste estável (a skill usa 2)>
 - Resultados: <onde registrar a última execução e o índice de status, ou "não há: só no relatório final">
 
 ## Variáveis e dados

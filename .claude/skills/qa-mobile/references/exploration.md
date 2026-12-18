@@ -12,7 +12,7 @@ Objetivo: entender como o app funciona **antes** de escrever qualquer teste. Ao 
    - launchApp:
        clearState: true   # só se for aceitável perder os dados locais do app em teste
    ```
-   No MCP, use `run` com o YAML inline (e `env` para variáveis como `${APP_ID}`: o MCP não lê `.env`). Se `clearState` puder apagar algo importante (sessão de usuário real, por exemplo), pergunte antes.
+   No MCP, use `run` com o YAML inline (e `env` para variáveis não sensíveis como `${APP_ID}`: o MCP não lê `.env`, e a resposta devolve os valores de `env`, que entram no histórico da conversa). Se `clearState` puder apagar algo importante (sessão de usuário real, por exemplo), pergunte antes.
 
 ## Ciclo por tela (repita para cada tela)
 1. **Observe:** use `inspect_screen` (estrutura e IDs) e `take_screenshot` (aparência). O texto de cada elemento vem **sempre** da hierarquia, nunca da imagem.
@@ -34,7 +34,7 @@ Objetivo: entender como o app funciona **antes** de escrever qualquer teste. Ao 
 ## Exploração pelo terminal (sem MCP)
 - **Tela:** `maestro hierarchy` imprime a hierarquia em JSON; `--compact` imprime CSV. Correspondência com o Maestro: `resource-id` → `id:`; `text` e `accessibilityText` → `text:`; `hintText` é o placeholder. A saída inclui a interface do sistema (barra de status, teclado): filtre pelos IDs e pelo pacote do app.
 - Cada chamada da CLI sobe o driver: conte dezenas de segundos por comando. Agrupe várias ações num flow temporário em vez de um comando por vez.
-- **Ações:** flow temporário **fora do repositório**, executado com `maestro test <arquivo> --test-output-dir <pasta temporária>`. Apague a pasta ao terminar: ela guarda em texto puro os valores passados com `-e`.
+- **Ações:** flow temporário **fora do repositório**, executado com `maestro test <arquivo> --debug-output <pasta temporária>`. Apague a pasta ao terminar: ela guarda em texto puro os valores passados com `-e`. Não use `--test-output-dir` para isso, porque ele também grava um `maestro.log` com esses valores em `~/.maestro/tests/`.
 - **Windows:** o console do PowerShell 5.1 pode exibir acentos errado ("Notifica��es"). Isso não é diferença de texto do app: confira no JSON da hierarquia (UTF-8) ou ajuste o console (`chcp 65001`). Salve os YAML em UTF-8.
 
 ## Armadilhas de observação (evitam falsos achados)
